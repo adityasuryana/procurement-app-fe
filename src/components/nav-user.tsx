@@ -94,9 +94,20 @@ export function NavUser({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => {
-                document.cookie = "isLoggedIn=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;"
+                const hostname = window.location.hostname
+                const isDev = hostname === 'localhost' || hostname === '127.0.0.1'
+                const cookieDomain = isDev ? '' : '; domain=.deahub.dev'
+                
+                // Clear cookies
+                document.cookie = `sso_session_token=; path=/${cookieDomain}; expires=Thu, 01 Jan 1970 00:00:00 UTC; SameSite=Lax`
+                document.cookie = `user_session=; path=/${cookieDomain}; expires=Thu, 01 Jan 1970 00:00:00 UTC; SameSite=Lax`
+                
+                // Clear local storage
                 localStorage.removeItem("user_session")
-                window.location.href = "/portal"
+                
+                // Redirect to central SSO
+                const ssoLoginUrl = isDev ? 'http://localhost:3000/login' : 'https://sso.deahub.dev/login'
+                window.location.href = ssoLoginUrl
               }}
             >
               <LogOut />

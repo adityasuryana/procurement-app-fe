@@ -17,6 +17,7 @@ import {
   Moon,
   AlertTriangle,
   User,
+  RotateCcw,
 } from "lucide-react"
 
 type QRAsset = {
@@ -43,6 +44,8 @@ function ScanContent() {
   const [item, setItem] = useState<QRAsset | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState("")
+  const [attemptedUrl, setAttemptedUrl] = useState("")
+  const [retryTrigger, setRetryTrigger] = useState(0)
 
   useEffect(() => {
     setMounted(true)
@@ -93,13 +96,15 @@ function ScanContent() {
     // Fetch the data from backend dynamically
     const fetchItem = async () => {
       setIsLoading(true)
+      setError("")
       try {
         let apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8015"
         if (typeof window !== "undefined") {
           const hostname = window.location.hostname
+          const protocol = window.location.protocol || "http:"
           if (hostname && hostname !== "localhost" && hostname !== "127.0.0.1") {
             if (apiUrl.includes("localhost") || apiUrl.includes("127.0.0.1")) {
-              apiUrl = `http://${hostname}:8015`
+              apiUrl = `${protocol}//${hostname}:8015`
             }
           }
         }
@@ -107,6 +112,8 @@ function ScanContent() {
         const fetchUrl = token
           ? `${apiUrl}/api/qrasset/token/${token}`
           : `${apiUrl}/api/qrasset/${id}`
+
+        setAttemptedUrl(fetchUrl)
 
         const res = await fetch(fetchUrl)
         if (res.ok) {
@@ -116,14 +123,14 @@ function ScanContent() {
           setError("Data aset tidak ditemukan atau telah dihapus.")
         }
       } catch {
-        setError("Gagal terhubung ke server untuk memuat data.")
+        setError("Gagal terhubung ke server untuk memuat data. Pastikan koneksi Wi-Fi dan server terhubung.")
       } finally {
         setIsLoading(false)
       }
     }
 
     fetchItem()
-  }, [token, id, searchParams])
+  }, [token, id, searchParams, retryTrigger])
 
   // Status badge styling
   let statusBadgeClass = ""
@@ -190,9 +197,23 @@ function ScanContent() {
             <span className="text-xs">Memuat data spesifikasi...</span>
           </div>
         ) : error ? (
-          <div className="py-8 flex flex-col items-center justify-center gap-3 text-center">
-            <AlertTriangle className="w-10 h-10 text-red-500 animate-bounce" />
-            <p className="text-xs font-semibold text-red-600 dark:text-red-400">{error}</p>
+          <div className="py-6 flex flex-col items-center justify-center gap-3 text-center">
+            <AlertTriangle className="w-10 h-10 text-amber-500 animate-pulse" />
+            <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">{error}</p>
+            {attemptedUrl && (
+              <p className="text-[10px] text-muted-foreground font-mono bg-slate-100 dark:bg-neutral-800/80 px-2.5 py-1 rounded-md max-w-full truncate">
+                Target: {attemptedUrl}
+              </p>
+            )}
+            <Button
+              onClick={() => setRetryTrigger(prev => prev + 1)}
+              variant="outline"
+              size="sm"
+              className="mt-2 text-xs font-bold rounded-xl gap-1.5 border-slate-300 dark:border-neutral-700"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Coba Lagi
+            </Button>
           </div>
         ) : item ? (
           <div className="space-y-4">

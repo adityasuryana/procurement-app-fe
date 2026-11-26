@@ -2,21 +2,28 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 export function middleware(request: NextRequest) {
-  const isLoggedIn = request.cookies.get('isLoggedIn')?.value
+  const ssoToken = request.cookies.get('sso_session_token')?.value
+  const { pathname } = request.nextUrl
 
-  // If trying to access dashboard and not logged in, redirect to /portal
-  if (!isLoggedIn && request.nextUrl.pathname.startsWith('/dashboard')) {
-    return NextResponse.redirect(new URL('/portal', request.url))
+  const hostname = request.nextUrl.hostname
+  const isDev = hostname === 'localhost' || hostname === '127.0.0.1'
+  const ssoLoginUrl = isDev ? 'http://localhost:3000/login' : 'https://sso.deahub.dev/login'
+
+  // If not logged in and trying to access dashboard, redirect to SSO portal
+  if (!ssoToken && pathname.startsWith('/dashboard')) {
+    const redirectUrl = new URL(ssoLoginUrl)
+    redirectUrl.searchParams.set('callbackUrl', request.url)
+    return NextResponse.redirect(redirectUrl)
   }
 
-  // If logged in and trying to go to /portal, redirect to /dashboard
-  if (isLoggedIn && request.nextUrl.pathname === '/portal') {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
+  // Redirect legacy /portal or /login page to central SSO
+  if (pathname === '/portal' || pathname === '/login') {
+    return NextResponse.redirect(new URL(ssoLoginUrl))
   }
 
   return NextResponse.next()
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/portal'],
+  matcher: ['/dashboard/:path*', '/portal', '/login'],
 }

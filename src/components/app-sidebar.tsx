@@ -5,10 +5,9 @@ import {
   Briefcase,
   GalleryVerticalEnd,
   LayoutDashboard,
-  QrCode,
-  Radio,
   ShieldCheck,
   Users,
+  LayoutGrid,
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -20,6 +19,9 @@ import {
   SidebarFooter,
   SidebarHeader,
   SidebarRail,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
 } from "@/components/ui/sidebar"
 
 // This is sample data.
@@ -33,45 +35,24 @@ const data = {
     {
       name: "Duta Esa Adiperkasa",
       logo: "/dea-logo.png",
-      plan: "Enterprise",
+      plan: "Pengadaan",
     },
   ],
 }
 
 const allNavItems = [
-    {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: LayoutDashboard,
-      isActive: true,
-    },
-    {
-      title: "Kelola QR",
-      url: "/dashboard/kelola-qr",
-      icon: QrCode,
-    },
-    {
-      title: "Mitra",
-      url: "/dashboard/mitra",
-      icon: Users,
-    },
-    {
-      title: "Karir",
-      url: "/dashboard/karir",
-      icon: Briefcase,
-    },
-    {
-      title: "Removable Tower",
-      url: "/dashboard/removable-tower",
-      icon: Radio,
-    },
-    {
-      title: "Kelola Akun",
-      url: "/dashboard/kelola-akun",
-      icon: ShieldCheck,
-      adminOnly: true,
-    },
-  ]
+  {
+    title: "Dashboard",
+    url: "/dashboard",
+    icon: LayoutDashboard,
+    isActive: true,
+  },
+  {
+    title: "Mitra",
+    url: "/dashboard/mitra",
+    icon: Users,
+  },
+]
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [user, setUser] = React.useState({
@@ -82,7 +63,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [isAdmin, setIsAdmin] = React.useState(false)
 
   React.useEffect(() => {
-    const session = localStorage.getItem("user_session")
+    let session = localStorage.getItem("user_session")
+
+    if (!session) {
+      // Try to read user_session from shared cookies
+      const match = document.cookie.match(/(?:^|; )user_session=([^;]*)/)
+      if (match) {
+        try {
+          const decoded = decodeURIComponent(match[1])
+          localStorage.setItem("user_session", decoded)
+          session = decoded
+        } catch (e) {
+          console.error("Gagal memecah cookie user_session:", e)
+        }
+      }
+    }
+
     if (session) {
       try {
         const userData = JSON.parse(session)
@@ -117,6 +113,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={navItems} />
       </SidebarContent>
       <SidebarFooter>
+        <SidebarMenu className="mb-2">
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              onClick={() => {
+                const hostname = window.location.hostname
+                const isDev = hostname === 'localhost' || hostname === '127.0.0.1'
+                window.location.href = isDev ? 'http://localhost:3000/portal' : 'https://sso.deahub.dev/portal'
+              }}
+              className="text-primary hover:text-primary hover:bg-primary/10 font-semibold cursor-pointer"
+            >
+              <LayoutGrid className="w-4 h-4" />
+              <span>Kembali ke Portal</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
         <NavUser user={user} />
       </SidebarFooter>
       <SidebarRail />
